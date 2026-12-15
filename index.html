@@ -65,6 +65,11 @@
     transition: transform .08s, box-shadow .08s;
   }
   .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--sand-dark); }
+  button, .btn, .fighter, .ring, #pelea {
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  }
+  #pelea img, .btn img { -webkit-user-drag: none; }
   .btn:focus-visible, .fighter:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   .btn.ghost { background: transparent; color: var(--muted); box-shadow: none; font-weight: 600; font-size: 15px; }
 
@@ -85,7 +90,6 @@
   .hp-bar { height: 14px; background: #3a0d0d; border: 2px solid #0b0b0b; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 2px var(--sand-dark); }
   .hp.right .hp-bar { transform: scaleX(-1); }
   .hp-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(180deg, #ffe066, #f4a422); transition: width .3s cubic-bezier(.3,.6,.4,1); }
-  .streak { font-size: 13px; color: var(--sand); font-weight: 700; min-height: 1.4em; }
   .hud-vs { font-family: var(--display); color: var(--sand); font-size: 20px; padding-top: 6px; }
 
   .ring { position: relative; width: 100%; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; touch-action: pan-y; user-select: none; -webkit-user-select: none; padding: 6px 0; }
@@ -125,14 +129,18 @@
   }
   .slam.slam-in { animation: slam .3s cubic-bezier(.3,1.6,.5,1); }
   @keyframes slam { from { transform: translate(-50%, -50%) scale(3.2) rotate(-20deg); opacity: 0; } }
-  .callout {
-    position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 4;
-    font-family: var(--display); font-size: clamp(54px, 16vw, 96px); color: var(--sand);
+  .callout, .ko-mark {
+    display: grid; place-items: center; pointer-events: none;
+    font-family: var(--display); color: var(--sand); line-height: 1;
     -webkit-text-stroke: 3px #1b1300; paint-order: stroke fill;
     text-shadow: 0 6px 0 #1b1300; opacity: 0;
   }
+  .callout { width: 100%; height: clamp(52px, 14vw, 84px); font-size: clamp(44px, 13vw, 76px); }
   .callout.go { animation: go .6s ease-out; }
-  .callout.ko { color: var(--p2); animation: ko .75s ease-out; }
+  .ko-mark { position: absolute; top: 0; bottom: 0; width: calc(50% - 6px); z-index: 4; color: var(--p2); font-size: clamp(38px, 11vw, 72px); }
+  .ko-mark.left { left: 0; }
+  .ko-mark.right { right: 0; }
+  .ko-mark.ko { animation: ko .75s ease-out; }
   @keyframes go { 0% { opacity: 0; transform: scale(2.2); } 25% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1); } }
   @keyframes ko { 0% { opacity: 0; transform: scale(.3) rotate(-12deg); } 25% { opacity: 1; transform: scale(1.15) rotate(-6deg); } 40% { transform: scale(1) rotate(-6deg); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(1) rotate(-6deg); } }
 
@@ -248,16 +256,17 @@
 </section>
 
 <section class="screen" id="pelea">
+  <div class="callout" id="callout" aria-live="polite"></div>
   <div class="hud">
-    <div class="hp" id="hp0"><span class="hp-name"></span><div class="hp-bar"><i></i></div><span class="streak"></span></div>
+    <div class="hp" id="hp0"><span class="hp-name"></span><div class="hp-bar"><i></i></div></div>
     <div class="hud-vs">VS</div>
-    <div class="hp right" id="hp1"><span class="hp-name"></span><div class="hp-bar"><i></i></div><span class="streak"></span></div>
+    <div class="hp right" id="hp1"><span class="hp-name"></span><div class="hp-bar"><i></i></div></div>
   </div>
   <div class="ring" id="ring">
     <button class="fighter" id="f0"></button>
     <div class="slam" id="slam">VS</div>
     <button class="fighter p2" id="f1"></button>
-    <div class="callout" id="callout"></div>
+    <div class="ko-mark" id="ko">K.O.</div>
   </div>
   <p class="hint">Toca o arrastra hacia el que te llevas</p>
 </section>
@@ -336,15 +345,9 @@ const GAMES = [
   { id: 1174180, name: "Red Dead Redemption 2", genre: "Mundo abierto", pitch: "Un continente entero a caballo, para alguien con diez metros de playa." },
   { id: 1091500, name: "Cyberpunk 2077", genre: "RPG de mundo abierto", pitch: "Night City de noche, porque la isla de noche no tiene nada." },
   { id: 292030, name: "The Witcher 3", genre: "RPG de mundo abierto", pitch: "Cazar monstruos por plata, y gwent cuando te aburras." },
-  { id: 753640, name: "Outer Wilds", genre: "Exploración", pitch: "Se juega una sola vez. Después no te queda nada que hacer en la isla." },
   { id: 105600, name: "Terraria", genre: "Sandbox", pitch: "Cavas, construyes, peleas y vuelves a cavar. No se acaba nunca." },
-  { id: 427520, name: "Factorio", genre: "Automatización", pitch: "Te rescatan y la fábrica todavía no está lista." },
   { id: 632470, name: "Disco Elysium", genre: "RPG narrativo", pitch: "Vas a hablar mucho con tu propia cabeza. En la isla igual iba a pasar." },
-  { id: 1771300, name: "Kingdom Come: Deliverance II", genre: "RPG medieval", pitch: "Bohemia en 1403, con tanto detalle que se te olvida dónde estás." },
-  { id: 1569580, name: "Blue Prince", genre: "Puzzle", pitch: "Una mansión que cambia todos los días. Tu isla no." },
   { id: 264710, name: "Subnautica", genre: "Supervivencia", pitch: "Un planeta entero de agua. Te vas a sentir como en casa." },
-  { id: 1868140, name: "Dave the Diver", genre: "Buceo y restorán", pitch: "Pescar de día y vender sushi de noche. El mar ya lo tienes, falta el arroz." },
-  { id: 1809540, name: "Nine Sols", genre: "Acción 2D", pitch: "Si te gusta Silksong, este es el primo que no conocías." },
   { id: 289070, name: "Civilization VI", genre: "Estrategia por turnos", pitch: "Un turno más y llega el barco. Otro turno más y se va." },
   { id: 1551360, name: "Forza Horizon 5", genre: "Carreras", pitch: "Todo México en auto, para alguien que no tiene dónde estacionar." },
   { id: 1687950, name: "Persona 5 Royal", genre: "JRPG", pitch: "Más de 100 horas de vida escolar en Tokio. Tiempo te sobra." },
@@ -357,13 +360,11 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wait = ms => new Promise(resolve => setTimeout(resolve, reducedMotion ? Math.min(ms, 60) : ms));
 const replay = (element, className) => { element.classList.remove(className); void element.offsetWidth; element.classList.add(className); };
 const imageOf = game => `img/${game.id}.jpg`;
-const winsLabel = count => count === 1 ? "1 victoria" : `${count} victorias`;
 const infoMarkup = game => `<span class="f-info"><span class="genre">${game.genre}</span><span class="name">${game.name}</span><span class="pitch">${game.pitch}</span></span>`;
 
 let queue = [];
 let champion = null;
 let challenger = null;
-let wins = 0;
 let busy = false;
 
 function show(id) {
@@ -381,12 +382,7 @@ function shuffle(list) {
 }
 
 function settle(challengerWon) {
-  if (challengerWon) {
-    champion = challenger;
-    wins = 1;
-  } else {
-    wins++;
-  }
+  if (challengerWon) champion = challenger;
   challenger = queue.shift() || null;
   return challenger;
 }
@@ -407,14 +403,17 @@ const fight = {
     const panel = $("hp" + side);
     panel.querySelector(".hp-name").textContent = this.sides[side].name;
     panel.querySelector(".hp-bar i").style.width = "100%";
-    panel.querySelector(".streak").textContent = side === this.championSide && wins > 0 ? winsLabel(wins) : "";
   },
-  call(text, className) {
+  call(text) {
     const callout = $("callout");
     callout.textContent = text;
-    callout.className = "callout";
-    void callout.offsetWidth;
-    callout.classList.add(className);
+    replay(callout, "go");
+  },
+  knockOut(side) {
+    const mark = $("ko");
+    mark.className = "ko-mark " + (side ? "right" : "left");
+    void mark.offsetWidth;
+    mark.classList.add("ko");
   },
   async intro() {
     busy = true;
@@ -422,7 +421,7 @@ const fight = {
     replay($("slam"), "slam-in");
     replay($("ring"), "shake");
     await wait(220);
-    this.call("¡PELEA!", "go");
+    this.call("¡PELEA!");
     busy = false;
   },
   start() {
@@ -442,7 +441,7 @@ const fight = {
     $("hp" + loser).querySelector(".hp-bar i").style.width = "0%";
     replay(loserCard, "hit");
     await wait(220);
-    this.call("K.O.", "ko");
+    this.knockOut(loser);
     loserCard.classList.add(loser ? "ko-r" : "ko-l");
     await wait(520);
     const challengerWon = side !== this.championSide;
@@ -492,7 +491,6 @@ function startGame() {
   queue = shuffle(GAMES);
   champion = queue.shift();
   challenger = queue.shift();
-  wins = 0;
   busy = false;
   fight.start();
 }
