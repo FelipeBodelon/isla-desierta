@@ -145,6 +145,63 @@
   @keyframes ko { 0% { opacity: 0; transform: scale(.3) rotate(-12deg); } 25% { opacity: 1; transform: scale(1.15) rotate(-6deg); } 40% { transform: scale(1) rotate(-6deg); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(1) rotate(-6deg); } }
 
 
+  .question { font-size: clamp(28px, 8vw, 42px); color: var(--sand); }
+  .demo {
+    position: relative; width: min(400px, 100%); display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    gap: 10px; padding: 10px 10px 18px; overflow: hidden; pointer-events: none;
+  }
+  .d-card {
+    background: #0f1f2e; border-radius: 10px; overflow: hidden; border-top: 4px solid var(--p1);
+    box-shadow: 0 8px 20px rgba(0,0,0,.4); text-align: left;
+  }
+  .d-card img { width: 100%; aspect-ratio: 460 / 215; object-fit: cover; }
+  .d-card span { display: block; padding: 6px 8px 8px; font-weight: 800; font-size: 13px; line-height: 1.2; }
+  .d-b { border-top-color: var(--p2); animation: d-pick 5s infinite; }
+  .d-a { animation: d-out 5s infinite; }
+  .d-vs {
+    position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); width: 40px; height: 40px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--bg); border: 2px solid var(--sand); color: var(--sand);
+    font-family: var(--display); font-size: 13px; z-index: 2; animation: d-fade 5s infinite;
+  }
+  .d-ko {
+    position: absolute; left: 0; top: 0; bottom: 0; width: calc(50% - 5px); display: grid; place-items: center;
+    font-family: var(--display); font-size: 34px; color: var(--p2); -webkit-text-stroke: 2px #1b1300; paint-order: stroke fill;
+    text-shadow: 0 4px 0 #1b1300; opacity: 0; z-index: 3; animation: d-ko 5s infinite;
+  }
+  .d-tap {
+    position: absolute; left: 75%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%;
+    background: rgba(255,255,255,.85); box-shadow: 0 0 0 0 rgba(255,255,255,.6); z-index: 4; opacity: 0; animation: d-tap 5s infinite;
+  }
+  @keyframes d-tap {
+    0%, 8% { opacity: 0; transform: translate(10px, 90px); }
+    22% { opacity: 1; transform: none; box-shadow: 0 0 0 0 rgba(255,255,255,.6); }
+    28% { transform: scale(.8); }
+    34% { transform: none; box-shadow: 0 0 0 22px rgba(255,255,255,0); }
+    44% { opacity: 1; }
+    52%, 100% { opacity: 0; }
+  }
+  @keyframes d-pick {
+    0%, 28% { transform: none; box-shadow: 0 8px 20px rgba(0,0,0,.4); }
+    34%, 80% { transform: scale(1.05); box-shadow: 0 0 0 3px var(--sand), 0 10px 26px rgba(244,213,141,.25); }
+    92%, 100% { transform: none; box-shadow: 0 8px 20px rgba(0,0,0,.4); }
+  }
+  @keyframes d-out {
+    0%, 32% { transform: none; opacity: 1; filter: none; }
+    36% { transform: translateX(-6px); filter: brightness(1.8) saturate(0); }
+    40% { transform: translateX(4px); filter: sepia(1) hue-rotate(-50deg) saturate(4); }
+    44% { transform: none; filter: none; opacity: 1; }
+    56%, 86% { transform: translate(-140%, 30px) rotate(-24deg); opacity: 0; }
+    87% { transform: translateX(-60%); opacity: 0; }
+    100% { transform: none; opacity: 1; }
+  }
+  @keyframes d-ko {
+    0%, 40% { opacity: 0; transform: scale(.3) rotate(-12deg); }
+    48% { opacity: 1; transform: scale(1.15) rotate(-6deg); }
+    54%, 74% { opacity: 1; transform: scale(1) rotate(-6deg); }
+    84%, 100% { opacity: 0; transform: scale(1) rotate(-6deg); }
+  }
+  @keyframes d-fade { 0%, 34% { opacity: 1; } 42%, 88% { opacity: 0; } 100% { opacity: 1; } }
+
   .winner-frame { position: relative; width: min(440px, 100%); }
   .winner-frame img { width: 100%; border-radius: 14px; box-shadow: 0 0 0 4px var(--sand), 0 20px 60px rgba(244,213,141,.25); }
   .w-stamp {
@@ -244,14 +301,21 @@
   <div class="scene" data-scene></div>
   <h1>Hola, <span class="accent" data-name></span></h1>
   <p>Antes de abrir tu regalo tienes que responder una pregunta. Es importante.</p>
-  <button class="btn" data-go="premise">Ya, dale</button>
+  <button class="btn" data-go="premise">A ver, ¿cuál pregunta?</button>
 </section>
 
 <section class="screen" id="premise">
-  <div class="scene" data-scene></div>
   <h2>Te quedaste botado en una <span class="accent">isla</span>.</h2>
   <p>No hay internet ni tienda, y nadie sabe cuándo te vienen a buscar. Por suerte hay un enchufe (no preguntes) y puedes llevar un solo juego.</p>
-  <p>Pelean de a dos, tú eliges al ganador y el último en pie se va contigo.</p>
+  <div class="demo" aria-hidden="true">
+    <div class="d-card d-a"><img src="img/1245620.jpg" alt=""><span>Elden Ring</span></div>
+    <div class="d-vs">VS</div>
+    <div class="d-card d-b"><img src="img/413150.jpg" alt=""><span>Stardew Valley</span></div>
+    <div class="d-ko">K.O.</div>
+    <div class="d-tap"></div>
+  </div>
+  <h1 class="question">¿Con cuál te quedas?</h1>
+  <p>Los juegos pelean de a dos. <strong class="accent">Toca el que te llevas</strong> o arrástralo hacia su lado, y el otro queda K.O. El que gana sigue peleando, y el último en pie se va contigo.</p>
   <button class="btn" id="start">Que empiece la pelea</button>
 </section>
 
@@ -268,7 +332,7 @@
     <button class="fighter p2" id="f1"></button>
     <div class="ko-mark" id="ko">K.O.</div>
   </div>
-  <p class="hint">Toca o arrastra hacia el que te llevas</p>
+  <p class="hint"><strong class="accent">¿Con cuál te quedas?</strong> Toca uno o arrástralo hacia su lado</p>
 </section>
 
 <section class="screen" id="winner">
