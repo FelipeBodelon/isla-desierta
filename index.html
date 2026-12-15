@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Isla desierta: un solo juego</title>
+<meta name="claude:search" content="Juego de regalo estilo left or right: eliges entre dos videojuegos por duelo hasta que queda uno solo para llevar a una isla desierta. Duelos al estilo juego de pelea con barras de vida, VS y K.O. Al final llega una caja flotando con una gift card de Steam.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b1622;
+    --bg2: #16314a;
+    --sand: #f4d58d;
+    --sand-dark: #b8964a;
+    --sea: #2ec4b6;
+    --ink: #eef4f8;
+    --muted: #a9bccc;
+    --p1: #66c0f4;
+    --p2: #ff5c5c;
+    --display: "Bungee", "Arial Black", Impact, sans-serif;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body { margin: 0; }
+  body {
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink);
+    background: radial-gradient(120% 70% at 50% 0%, var(--bg2), var(--bg));
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+  img { display: block; }
+  [hidden] { display: none !important; }
+  .crate-hole { opacity: 0; transition: opacity .3s .15s; }
+  .opening .crate-hole { opacity: 1; }
+  .screen {
+    display: none;
+    min-height: 100dvh;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 16px;
+  }
+  .screen.active { display: flex; animation: screen-in .25s cubic-bezier(.2,.8,.2,1); }
+  @keyframes screen-in { from { opacity: 0; transform: translateX(28px); } }
+
+  h1 { font-family: var(--display); font-weight: 400; font-size: clamp(30px, 8vw, 46px); line-height: 1.05; margin: 0; }
+  h2 { font-size: clamp(22px, 6vw, 30px); line-height: 1.15; margin: 0; }
+  p { margin: 0; color: var(--muted); font-size: 17px; max-width: 32em; }
+  .accent { color: var(--sand); }
+  .hint { font-size: 14px; color: var(--muted); }
+
+  .btn {
+    appearance: none; border: 0; cursor: pointer; text-decoration: none; display: inline-block;
+    font: inherit; font-weight: 800; font-size: 18px;
+    min-height: 48px; padding: 14px 28px; border-radius: 999px;
+    background: var(--sand); color: #1b1300;
+    box-shadow: 0 6px 0 var(--sand-dark);
+    transition: transform .08s, box-shadow .08s;
+  }
+  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--sand-dark); }
+  .btn:focus-visible, .fighter:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .btn.ghost { background: transparent; color: var(--muted); box-shadow: none; font-weight: 600; font-size: 15px; }
+
+  .scene { width: min(420px, 100%); -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+  .scene svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .wave { animation: drift 6s ease-in-out infinite alternate; }
+  .wave.back { animation-duration: 8s; animation-direction: alternate-reverse; }
+  @keyframes drift { to { transform: translateX(-18px); } }
+  .glow { animation: flicker 2.2s ease-in-out infinite; }
+  @keyframes flicker { 50% { opacity: .55; } }
+  .palm-top { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 4s ease-in-out infinite alternate; }
+  @keyframes sway { to { transform: rotate(4deg); } }
+
+  .hud { width: 100%; display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: start; gap: 10px; }
+  .hp { display: grid; gap: 4px; text-align: left; }
+  .hp.right { text-align: right; }
+  .hp-name { font-family: var(--display); font-size: 12px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hp-bar { height: 14px; background: #3a0d0d; border: 2px solid #0b0b0b; border-radius: 3px; overflow: hidden; box-shadow: 0 0 0 2px var(--sand-dark); }
+  .hp.right .hp-bar { transform: scaleX(-1); }
+  .hp-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(180deg, #ffe066, #f4a422); transition: width .3s cubic-bezier(.3,.6,.4,1); }
+  .streak { font-size: 13px; color: var(--sand); font-weight: 700; min-height: 1.4em; }
+  .hud-vs { font-family: var(--display); color: var(--sand); font-size: 20px; padding-top: 6px; }
+
+  .ring { position: relative; width: 100%; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; touch-action: pan-y; user-select: none; -webkit-user-select: none; padding: 6px 0; }
+  .ring.shake { animation: shake .25s; }
+  @keyframes shake { 20% { transform: translate(-6px, 3px); } 40% { transform: translate(5px, -4px); } 60% { transform: translate(-4px, 2px); } 80% { transform: translate(3px, -1px); } }
+  .fighter {
+    appearance: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
+    background: #0f1f2e; border-radius: 14px; overflow: hidden; position: relative;
+    border-top: 5px solid var(--p1);
+    box-shadow: 0 10px 28px rgba(0,0,0,.45);
+    transition: transform .2s, box-shadow .2s;
+    display: flex; flex-direction: column;
+  }
+  .fighter.p2 { border-top-color: var(--p2); }
+  .fighter img { width: 100%; aspect-ratio: 460 / 215; object-fit: cover; background: #1a2b3a; pointer-events: none; }
+  .f-info { display: grid; gap: 4px; padding: 10px 12px 14px; }
+  .genre { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--sea); font-weight: 700; }
+  .name { font-weight: 800; font-size: 16px; line-height: 1.2; }
+  .pitch { font-size: 14px; color: var(--muted); line-height: 1.35; }
+  .fighter.lean, .fighter.picked { transform: scale(1.04); box-shadow: 0 0 0 3px var(--sand), 0 14px 34px rgba(244,213,141,.25); }
+  .enter-l { animation: enter-l .3s cubic-bezier(.2,.9,.3,1.15); }
+  .enter-r { animation: enter-r .3s cubic-bezier(.2,.9,.3,1.15); }
+  @keyframes enter-l { from { transform: translateX(-120%) skewX(8deg); opacity: 0; } }
+  @keyframes enter-r { from { transform: translateX(120%) skewX(-8deg); opacity: 0; } }
+  .hit { animation: hit .22s; }
+  @keyframes hit { 0%, 100% { filter: none; } 20% { transform: translateX(-8px); filter: brightness(1.8) saturate(0); } 50% { transform: translateX(6px); filter: sepia(1) hue-rotate(-50deg) saturate(4); } 75% { transform: translateX(-3px); } }
+  .ko-l { animation: ko-l .4s ease-in forwards; }
+  .ko-r { animation: ko-r .4s ease-in forwards; }
+  @keyframes ko-l { to { transform: translate(-140%, 40px) rotate(-28deg); opacity: 0; } }
+  @keyframes ko-r { to { transform: translate(140%, 40px) rotate(28deg); opacity: 0; } }
+
+  .slam {
+    position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%);
+    width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--bg); border: 3px solid var(--sand); color: var(--sand);
+    font-family: var(--display); font-size: 20px; z-index: 3; pointer-events: none;
+  }
+  .slam.slam-in { animation: slam .3s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes slam { from { transform: translate(-50%, -50%) scale(3.2) rotate(-20deg); opacity: 0; } }
+  .callout {
+    position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 4;
+    font-family: var(--display); font-size: clamp(54px, 16vw, 96px); color: var(--sand);
+    -webkit-text-stroke: 3px #1b1300; paint-order: stroke fill;
+    text-shadow: 0 6px 0 #1b1300; opacity: 0;
+  }
+  .callout.go { animation: go .6s ease-out; }
+  .callout.ko { color: var(--p2); animation: ko .75s ease-out; }
+  @keyframes go { 0% { opacity: 0; transform: scale(2.2); } 25% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1); } }
+  @keyframes ko { 0% { opacity: 0; transform: scale(.3) rotate(-12deg); } 25% { opacity: 1; transform: scale(1.15) rotate(-6deg); } 40% { transform: scale(1) rotate(-6deg); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(1) rotate(-6deg); } }
+
+
+  .winner-frame { position: relative; width: min(440px, 100%); }
+  .winner-frame img { width: 100%; border-radius: 14px; box-shadow: 0 0 0 4px var(--sand), 0 20px 60px rgba(244,213,141,.25); }
+  .w-stamp {
+    position: absolute; right: -8px; top: -18px; font-family: var(--display); font-size: 26px; color: var(--sand);
+    background: #1b1300; padding: 4px 14px; border-radius: 8px; transform: rotate(8deg);
+  }
+  .w-stamp.slam-in { animation: stamp .5s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes stamp { from { transform: rotate(8deg) scale(3); opacity: 0; } }
+  .kicker { font-family: var(--display); font-size: 14px; color: var(--sand); }
+
+  .crate-lid { transform-box: fill-box; transform-origin: 80% 100%; transition: transform .6s cubic-bezier(.3,.7,.3,1), opacity .6s; }
+  .opening .crate-lid { transform: translate(70px, -110px) rotate(40deg); opacity: 0; }
+  .bob { animation: bob 3s ease-in-out infinite; transform-box: fill-box; }
+  @keyframes bob { 50% { transform: translateY(-6px) rotate(-2deg); } }
+  .opening .bob { animation-play-state: paused; }
+
+  .gift-wrap { display: none; width: 100%; justify-items: center; gap: 16px; }
+  .gift-wrap.show { display: grid; animation: rise .8s cubic-bezier(.2,.9,.3,1.1); }
+  @keyframes rise { from { transform: translateY(160px) scale(.4); opacity: 0; } }
+  .giftcard {
+    width: min(360px, 100%); aspect-ratio: 1.586; border-radius: 18px; padding: 20px;
+    background: linear-gradient(135deg, #171a21 0%, #1b2838 55%, #2a475e 100%);
+    box-shadow: 0 20px 50px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.1);
+    display: flex; flex-direction: column; justify-content: space-between; text-align: left;
+    position: relative; overflow: hidden;
+  }
+  .giftcard::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.18) 50%, transparent 70%);
+    transform: translateX(-100%); animation: shine 2.6s 1s ease-in-out infinite;
+  }
+  @keyframes shine { 60%, 100% { transform: translateX(100%); } }
+  .gc-top { display: flex; justify-content: space-between; align-items: center; }
+  .gc-brand { font-family: var(--display); letter-spacing: .12em; font-size: 15px; color: var(--p1); }
+  .gc-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .gc-amount { font-family: var(--display); font-size: clamp(34px, 11vw, 44px); line-height: 1; }
+  .gc-amount small { font-size: .4em; color: var(--muted); margin-left: 6px; }
+  .gc-code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 18px; letter-spacing: .08em; background: rgba(0,0,0,.35); padding: 8px 12px; border-radius: 8px; display: inline-block; }
+  .gc-code.pending { font-family: inherit; letter-spacing: 0; font-size: 15px; }
+  .after { display: none; gap: 14px; justify-items: center; }
+  .after.show { display: grid; animation: screen-in .4s ease-out; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .signature { font-style: italic; color: var(--sand); }
+
+  .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
+  .confetti i { position: absolute; top: -14px; width: 9px; height: 14px; border-radius: 2px; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<template id="island-scene">
+  <svg viewBox="0 0 360 200" role="img" aria-label="Un náufrago en una isla con una palmera, jugando en una tele enchufada a la palmera">
+    <circle cx="292" cy="54" r="26" fill="#f4d58d" opacity=".9"/>
+    <circle cx="292" cy="54" r="40" fill="#f4d58d" opacity=".12"/>
+    <path class="wave back" d="M-20 150 q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 V210 H-20z" fill="#1f5a7d"/>
+    <ellipse cx="160" cy="158" rx="118" ry="24" fill="#f4d58d"/>
+    <ellipse cx="160" cy="152" rx="100" ry="14" fill="#f9e3ad"/>
+    <path d="M120 155 Q106 112 134 74" stroke="#8b5a2b" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M118 140 l8 -3 M114 124 l9 -2 M114 108 l9 -1 M120 92 l8 1" stroke="#6b4423" stroke-width="2"/>
+    <g class="palm-top">
+      <path d="M134 74 q-34 -22 -66 4 q34 -12 66 -4z" fill="#2ec4b6"/>
+      <path d="M134 74 q-20 -36 -58 -30 q36 4 58 30z" fill="#26a69a"/>
+      <path d="M134 74 q14 -38 52 -34 q-36 6 -52 34z" fill="#2ec4b6"/>
+      <path d="M134 74 q36 -14 62 12 q-34 -14 -62 -12z" fill="#26a69a"/>
+      <circle cx="130" cy="80" r="5" fill="#6b4423"/>
+      <circle cx="139" cy="81" r="5" fill="#5a3a1c"/>
+    </g>
+    <path d="M246 140 Q205 172 126 132" stroke="#1b1300" stroke-width="2.5" fill="none"/>
+    <rect x="121" y="127" width="8" height="10" rx="2" fill="#555"/>
+    <g>
+      <rect x="226" y="104" width="50" height="34" rx="4" fill="#111a22" stroke="#66c0f4" stroke-width="2"/>
+      <rect class="glow" x="231" y="109" width="40" height="24" rx="2" fill="#66c0f4" opacity=".85"/>
+      <path d="M236 128 l8 -9 l6 5 l9 -12 l7 16z" fill="#0b1622" opacity=".6"/>
+      <rect x="246" y="138" width="10" height="7" fill="#111a22"/>
+      <rect x="238" y="144" width="26" height="4" rx="2" fill="#111a22"/>
+    </g>
+    <g>
+      <path d="M176 150 q4 -18 14 -22 q10 4 12 22z" fill="#e2725b"/>
+      <path d="M178 150 l-2 6 M200 150 l2 6" stroke="#e2725b" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="190" cy="118" r="10" fill="#e8b48a"/>
+      <path d="M181 121 q9 12 18 0 q-2 10 -9 11 q-7 -1 -9 -11z" fill="#8b5a2b"/>
+      <path d="M180 113 q4 -10 14 -8 q6 1 6 7 q-8 -4 -20 1z" fill="#5a3a1c"/>
+      <path d="M186 134 q-8 6 -2 12 M196 134 q10 4 6 12" stroke="#e8b48a" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <rect x="185" y="140" width="22" height="8" rx="4" fill="#2a2a2a"/>
+      <circle cx="202" cy="144" r="1.6" fill="#ff5c5c"/>
+    </g>
+    <path class="wave" d="M-20 168 q20 -7 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 V210 H-20z" fill="#2a7fa8" opacity=".9"/>
+  </svg>
+</template>
+
+<section class="screen active" id="intro">
+  <div class="scene" data-scene></div>
+  <h1>Hola, <span class="accent" data-name></span></h1>
+  <p>Antes de abrir tu regalo tienes que responder una pregunta. Es importante.</p>
+  <button class="btn" data-go="premise">Ya, dale</button>
+</section>
+
+<section class="screen" id="premise">
+  <div class="scene" data-scene></div>
+  <h2>Te quedaste botado en una <span class="accent">isla</span>.</h2>
+  <p>No hay internet ni tienda, y nadie sabe cuándo te vienen a buscar. Por suerte hay un enchufe (no preguntes) y puedes llevar un solo juego.</p>
+  <p>Pelean de a dos, tú eliges al ganador y el último en pie se va contigo.</p>
+  <button class="btn" id="start">Que empiece la pelea</button>
+</section>
+
+<section class="screen" id="pelea">
+  <div class="hud">
+    <div class="hp" id="hp0"><span class="hp-name"></span><div class="hp-bar"><i></i></div><span class="streak"></span></div>
+    <div class="hud-vs">VS</div>
+    <div class="hp right" id="hp1"><span class="hp-name"></span><div class="hp-bar"><i></i></div><span class="streak"></span></div>
+  </div>
+  <div class="ring" id="ring">
+    <button class="fighter" id="f0"></button>
+    <div class="slam" id="slam">VS</div>
+    <button class="fighter p2" id="f1"></button>
+    <div class="callout" id="callout"></div>
+  </div>
+  <p class="hint">Toca o arrastra hacia el que te llevas</p>
+</section>
+
+<section class="screen" id="winner">
+  <span class="kicker">Te vas a la isla con</span>
+  <div class="winner-frame">
+    <img id="w-img" alt="">
+    <span class="w-stamp" id="w-stamp">¡GANA!</span>
+  </div>
+  <h1 id="w-name"></h1>
+  <p id="w-text"></p>
+  <button class="btn" id="to-crate">Me voy a la isla</button>
+</section>
+
+<section class="screen" id="caja">
+  <div class="gift-wrap" id="gift-wrap">
+    <div class="giftcard">
+      <div class="gc-top"><span class="gc-brand">STEAM</span><span class="gc-label">Gift card</span></div>
+      <div class="gc-amount" id="gc-amount"></div>
+      <div><div class="gc-label" id="gc-code-label">Código</div><div class="gc-code" id="gc-code"></div></div>
+    </div>
+  </div>
+  <div class="scene" id="crate-scene">
+    <svg viewBox="0 0 360 170" role="img" aria-label="Una caja de madera flotando en el mar">
+      <path class="wave back" d="M-20 108 q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 V180 H-20z" fill="#1f5a7d"/>
+      <g class="bob">
+        <rect x="128" y="62" width="104" height="70" rx="4" fill="#a0703c" stroke="#6b4423" stroke-width="3"/>
+        <path d="M128 85 H232 M128 108 H232" stroke="#6b4423" stroke-width="3"/>
+        <path d="M134 66 L226 128" stroke="#8b5a2b" stroke-width="6" opacity=".6"/>
+        <text x="180" y="102" text-anchor="middle" font-family="Bungee, Impact, sans-serif" font-size="17" fill="#1b1300" opacity=".75">STEAM</text>
+        <rect class="crate-hole" x="131" y="62" width="98" height="9" fill="#2b1a0b"/>
+        <rect class="crate-hole" x="150" y="56" width="60" height="8" rx="2" fill="#66c0f4" opacity=".9"/>
+        <g class="crate-lid">
+          <rect x="122" y="50" width="116" height="15" rx="3" fill="#b9864a" stroke="#6b4423" stroke-width="3"/>
+        </g>
+      </g>
+      <path class="wave" d="M-20 124 q20 -7 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 V180 H-20z" fill="#2a7fa8" opacity=".92"/>
+    </svg>
+  </div>
+  <p id="crate-text"></p>
+  <button class="btn" id="open">Abrir la caja</button>
+  <div class="after" id="after">
+    <p id="gift-text"></p>
+    <div class="row">
+      <a class="btn" id="store-link" target="_blank" rel="noopener">Verlo en Steam</a>
+      <a class="btn ghost" href="https://store.steampowered.com/account/redeemwalletcode" target="_blank" rel="noopener">Canjear código</a>
+    </div>
+    <p class="signature" id="signature"></p>
+    <button class="btn ghost" id="replay">Jugar de nuevo</button>
+  </div>
+</section>
+
+<div class="confetti" id="confetti"></div>
+
+<script>
+{
+const GIFT = {
+  recipientName: "Francisco",
+  amount: "$15.000",
+  currency: "CLP",
+  code: "",
+  from: "Tu amigo secreto",
+};
+
+const OWNED_APP_IDS = new Set([1030300]);
+
+const GAMES = [
+  { id: 1030300, name: "Hollow Knight: Silksong", genre: "Metroidvania", pitch: "Ya lo estás jugando. ¿Te lo llevarías igual?" },
+  { id: 1245620, name: "Elden Ring", genre: "Soulslike", pitch: "Vas a morir mil veces, pero con vista al mar." },
+  { id: 1086940, name: "Baldur's Gate 3", genre: "RPG por turnos", pitch: "Tus compañeros tienen más conversa que Wilson." },
+  { id: 1903340, name: "Clair Obscur: Expedition 33", genre: "RPG por turnos", pitch: "Una expedición sin vuelta. Te va a sonar familiar." },
+  { id: 1145350, name: "Hades II", genre: "Roguelike", pitch: "Te pasas el juego tratando de escapar. Como en la isla." },
+  { id: 2379780, name: "Balatro", genre: "Roguelike de cartas", pitch: "Póker y comodines hasta que pase un barco." },
+  { id: 413150, name: "Stardew Valley", genre: "Granja", pitch: "Plantar, pescar y hacerte amigo de los vecinos. Sirve de práctica." },
+  { id: 1174180, name: "Red Dead Redemption 2", genre: "Mundo abierto", pitch: "Un continente entero a caballo, para alguien con diez metros de playa." },
+  { id: 1091500, name: "Cyberpunk 2077", genre: "RPG de mundo abierto", pitch: "Night City de noche, porque la isla de noche no tiene nada." },
+  { id: 292030, name: "The Witcher 3", genre: "RPG de mundo abierto", pitch: "Cazar monstruos por plata, y gwent cuando te aburras." },
+  { id: 753640, name: "Outer Wilds", genre: "Exploración", pitch: "Se juega una sola vez. Después no te queda nada que hacer en la isla." },
+  { id: 105600, name: "Terraria", genre: "Sandbox", pitch: "Cavas, construyes, peleas y vuelves a cavar. No se acaba nunca." },
+  { id: 427520, name: "Factorio", genre: "Automatización", pitch: "Te rescatan y la fábrica todavía no está lista." },
+  { id: 632470, name: "Disco Elysium", genre: "RPG narrativo", pitch: "Vas a hablar mucho con tu propia cabeza. En la isla igual iba a pasar." },
+  { id: 1771300, name: "Kingdom Come: Deliverance II", genre: "RPG medieval", pitch: "Bohemia en 1403, con tanto detalle que se te olvida dónde estás." },
+  { id: 1569580, name: "Blue Prince", genre: "Puzzle", pitch: "Una mansión que cambia todos los días. Tu isla no." },
+  { id: 264710, name: "Subnautica", genre: "Supervivencia", pitch: "Un planeta entero de agua. Te vas a sentir como en casa." },
+  { id: 1868140, name: "Dave the Diver", genre: "Buceo y restorán", pitch: "Pescar de día y vender sushi de noche. El mar ya lo tienes, falta el arroz." },
+  { id: 1809540, name: "Nine Sols", genre: "Acción 2D", pitch: "Si te gusta Silksong, este es el primo que no conocías." },
+  { id: 289070, name: "Civilization VI", genre: "Estrategia por turnos", pitch: "Un turno más y llega el barco. Otro turno más y se va." },
+  { id: 1551360, name: "Forza Horizon 5", genre: "Carreras", pitch: "Todo México en auto, para alguien que no tiene dónde estacionar." },
+  { id: 1687950, name: "Persona 5 Royal", genre: "JRPG", pitch: "Más de 100 horas de vida escolar en Tokio. Tiempo te sobra." },
+  { id: 2050650, name: "Resident Evil 4", genre: "Terror", pitch: "Por si la soledad no te asusta lo suficiente." },
+  { id: 646570, name: "Slay the Spire", genre: "Deckbuilder", pitch: "Subir la torre otra vez, con otro mazo. Y otra vez." },
+];
+
+const $ = id => document.getElementById(id);
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = ms => new Promise(resolve => setTimeout(resolve, reducedMotion ? Math.min(ms, 60) : ms));
+const replay = (element, className) => { element.classList.remove(className); void element.offsetWidth; element.classList.add(className); };
+const imageOf = game => `img/${game.id}.jpg`;
+const winsLabel = count => count === 1 ? "1 victoria" : `${count} victorias`;
+const infoMarkup = game => `<span class="f-info"><span class="genre">${game.genre}</span><span class="name">${game.name}</span><span class="pitch">${game.pitch}</span></span>`;
+
+let queue = [];
+let champion = null;
+let challenger = null;
+let wins = 0;
+let busy = false;
+
+function show(id) {
+  document.querySelectorAll(".screen").forEach(screen => screen.classList.toggle("active", screen.id === id));
+  window.scrollTo(0, 0);
+}
+
+function shuffle(list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function settle(challengerWon) {
+  if (challengerWon) {
+    champion = challenger;
+    wins = 1;
+  } else {
+    wins++;
+  }
+  challenger = queue.shift() || null;
+  return challenger;
+}
+
+const fight = {
+  sides: [null, null],
+  championSide: 0,
+  paint(side, entering) {
+    const card = $("f" + side);
+    const game = this.sides[side];
+    card.className = "fighter" + (side ? " p2" : "");
+    card.innerHTML = `<img src="${imageOf(game)}" alt="">${infoMarkup(game)}`;
+    card.setAttribute("aria-label", `Me quedo con ${game.name}`);
+    if (entering) replay(card, side ? "enter-r" : "enter-l");
+    this.hud(side);
+  },
+  hud(side) {
+    const panel = $("hp" + side);
+    panel.querySelector(".hp-name").textContent = this.sides[side].name;
+    panel.querySelector(".hp-bar i").style.width = "100%";
+    panel.querySelector(".streak").textContent = side === this.championSide && wins > 0 ? winsLabel(wins) : "";
+  },
+  call(text, className) {
+    const callout = $("callout");
+    callout.textContent = text;
+    callout.className = "callout";
+    void callout.offsetWidth;
+    callout.classList.add(className);
+  },
+  async intro() {
+    busy = true;
+    await wait(150);
+    replay($("slam"), "slam-in");
+    replay($("ring"), "shake");
+    await wait(220);
+    this.call("¡PELEA!", "go");
+    busy = false;
+  },
+  start() {
+    this.sides = [champion, challenger];
+    this.championSide = 0;
+    this.paint(0, true);
+    this.paint(1, true);
+    show("pelea");
+    this.intro();
+  },
+  async pick(side) {
+    if (busy) return;
+    busy = true;
+    const loser = 1 - side;
+    const loserCard = $("f" + loser);
+    $("f" + side).classList.add("picked");
+    $("hp" + loser).querySelector(".hp-bar i").style.width = "0%";
+    replay(loserCard, "hit");
+    await wait(220);
+    this.call("K.O.", "ko");
+    loserCard.classList.add(loser ? "ko-r" : "ko-l");
+    await wait(520);
+    const challengerWon = side !== this.championSide;
+    this.championSide = side;
+    const next = settle(challengerWon);
+    if (!next) return finish();
+    $("f" + side).classList.remove("picked");
+    this.hud(side);
+    this.sides[loser] = next;
+    this.paint(loser, true);
+    await this.intro();
+  },
+};
+
+function bindFightControls() {
+  const ring = $("ring");
+  let startX = null;
+  let dragged = false;
+  const clearLean = () => { $("f0").classList.remove("lean"); $("f1").classList.remove("lean"); };
+  ring.addEventListener("pointerdown", event => {
+    if (busy) return;
+    startX = event.clientX;
+    dragged = false;
+  });
+  ring.addEventListener("pointermove", event => {
+    if (startX === null) return;
+    const deltaX = event.clientX - startX;
+    if (Math.abs(deltaX) > 10) dragged = true;
+    $("f0").classList.toggle("lean", deltaX < -24);
+    $("f1").classList.toggle("lean", deltaX > 24);
+  });
+  ring.addEventListener("pointerup", event => {
+    if (startX === null) return;
+    const deltaX = event.clientX - startX;
+    startX = null;
+    clearLean();
+    if (Math.abs(deltaX) > 60) fight.pick(deltaX > 0 ? 1 : 0);
+  });
+  ring.addEventListener("pointercancel", () => { startX = null; clearLean(); });
+  [0, 1].forEach(side => $("f" + side).addEventListener("click", () => {
+    if (dragged) { dragged = false; return; }
+    fight.pick(side);
+  }));
+}
+
+function startGame() {
+  queue = shuffle(GAMES);
+  champion = queue.shift();
+  challenger = queue.shift();
+  wins = 0;
+  busy = false;
+  fight.start();
+}
+
+function isOwned() {
+  return OWNED_APP_IDS.has(champion.id);
+}
+
+function finish() {
+  $("w-img").src = imageOf(champion);
+  $("w-img").alt = champion.name;
+  $("w-name").textContent = champion.name;
+  $("w-text").textContent = isOwned()
+    ? "Lo tenías desde antes y no lo soltaste."
+    : `Le ganó a los otros ${GAMES.length - 1}. Buena elección para los próximos años.`;
+  show("winner");
+  replay($("w-stamp"), "slam-in");
+  confetti(80);
+  busy = false;
+}
+
+function toCrate() {
+  $("crate-text").textContent = isOwned()
+    ? "Ese ya lo tienes, así que la isla está cubierta. Igual llegó una caja, por si acaso."
+    : "Un detalle: en la isla no hay tienda. Pero acaba de llegar una caja flotando.";
+  $("crate-scene").classList.remove("opening");
+  $("gift-wrap").classList.remove("show");
+  $("after").classList.remove("show");
+  $("crate-text").hidden = false;
+  $("open").hidden = false;
+  show("caja");
+}
+
+async function openCrate() {
+  if (busy) return;
+  busy = true;
+  $("open").hidden = true;
+  $("crate-text").hidden = true;
+  $("gc-amount").innerHTML = `${GIFT.amount}<small>${GIFT.currency}</small>`;
+  const code = $("gc-code");
+  code.textContent = GIFT.code || "Busca el código en tu regalo";
+  code.classList.toggle("pending", !GIFT.code);
+  $("gc-code-label").textContent = GIFT.code ? "Código" : "";
+  $("gift-text").textContent = isOwned() ? "Para lo que venga después de Silksong." : `Para que te lleves ${champion.name} a la isla.`;
+  $("store-link").href = `https://store.steampowered.com/app/${champion.id}/`;
+  $("signature").textContent = GIFT.from;
+  $("crate-scene").classList.add("opening");
+  await wait(450);
+  $("gift-wrap").classList.add("show");
+  await wait(700);
+  $("after").classList.add("show");
+  confetti(140);
+  busy = false;
+}
+
+function confetti(count) {
+  if (reducedMotion) return;
+  const container = $("confetti");
+  const colors = ["#f4d58d", "#2ec4b6", "#66c0f4", "#ff5c5c", "#ffffff"];
+  for (let i = 0; i < count; i++) {
+    const piece = document.createElement("i");
+    piece.style.left = Math.random() * 100 + "vw";
+    piece.style.background = colors[i % colors.length];
+    piece.style.animationDuration = 2 + Math.random() * 2.5 + "s";
+    piece.style.animationDelay = Math.random() * 0.6 + "s";
+    container.appendChild(piece);
+    setTimeout(() => piece.remove(), 5600);
+  }
+}
+
+const sceneMarkup = $("island-scene").innerHTML;
+document.querySelectorAll("[data-scene]").forEach(slot => { slot.innerHTML = sceneMarkup; });
+document.querySelectorAll("[data-name]").forEach(element => { element.textContent = GIFT.recipientName || "náufrago"; });
+document.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => show(button.dataset.go)));
+$("start").addEventListener("click", startGame);
+$("to-crate").addEventListener("click", toCrate);
+$("open").addEventListener("click", openCrate);
+$("replay").addEventListener("click", () => show("premise"));
+bindFightControls();
+document.addEventListener("keydown", event => {
+  const keepLeft = event.key === "ArrowLeft";
+  const keepRight = event.key === "ArrowRight";
+  if (!keepLeft && !keepRight) return;
+  if ($("pelea").classList.contains("active")) fight.pick(keepLeft ? 0 : 1);
+});
+GAMES.forEach(game => { new Image().src = imageOf(game); });
+}
+</script>
+</body>
+</html>
