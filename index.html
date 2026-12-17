@@ -377,7 +377,7 @@
     <p id="gift-text"></p>
     <div class="row">
       <a class="btn" id="store-link" target="_blank" rel="noopener">Verlo en Steam</a>
-      <a class="btn ghost" href="https://store.steampowered.com/account/redeemwalletcode" target="_blank" rel="noopener">Canjear código</a>
+      <a class="btn ghost" id="redeem-link" href="https://store.steampowered.com/account/redeemwalletcode" target="_blank" rel="noopener">Canjear código</a>
     </div>
     <p class="signature" id="signature"></p>
     <button class="btn ghost" id="replay">Jugar de nuevo</button>
@@ -397,6 +397,16 @@ const GIFT = {
 };
 
 const OWNED_APP_IDS = new Set([]);
+
+// El link de canje de cada gift card no va en el código: viaja en el QR, en el hash de la URL (#g=<link en base64url>).
+const REDEEM_URL = (() => {
+  const match = location.hash.match(/^#g=([A-Za-z0-9_-]+)$/);
+  if (!match) return "";
+  try {
+    const url = new URL(atob(match[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return url.protocol === "https:" ? url.href : "";
+  } catch { return ""; }
+})();
 
 const GAMES = [
   { id: 1030300, name: "Hollow Knight: Silksong", genre: "Metroidvania", pitch: "Siete años de espera. Ahora tienes todo el tiempo del mundo para jugarlo." },
@@ -595,8 +605,15 @@ async function openCrate() {
   $("crate-text").hidden = true;
   $("gc-amount").innerHTML = `${GIFT.amount}<small>${GIFT.currency}</small>`;
   const code = $("gc-code");
-  code.textContent = GIFT.code || "Busca el código en tu regalo";
+  code.textContent = GIFT.code || (REDEEM_URL ? "Lista para cobrar" : "Busca el código en tu regalo");
   code.classList.toggle("pending", !GIFT.code);
+  const redeem = $("redeem-link");
+  if (REDEEM_URL) {
+    redeem.href = REDEEM_URL;
+    redeem.textContent = "Cobrar mi gift card";
+    redeem.className = "btn";
+    $("store-link").className = "btn ghost";
+  }
   $("gc-code-label").textContent = GIFT.code ? "Código" : "";
   $("gift-text").textContent = isOwned() ? "Para lo que venga después de Silksong." : `Para que te lleves ${champion.name} a la isla.`;
   $("store-link").href = `https://store.steampowered.com/app/${champion.id}/`;
